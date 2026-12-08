@@ -255,11 +255,11 @@ public sealed class MainViewModel : ViewModelBase
     public ObservableCollection<PlanView> VisiblePlans { get; } = new();
 
     // 品牌筛选（默认全选；版本仅 V3，档次各品牌仅保留单一推荐档，订阅制默认国内版 + 年付）
-    private readonly HashSet<string> _selBrands = new() { "GLM", "DeepSeek", "Qwen", "Kimi", "MiniMax", "OpenAI" };
+    private readonly HashSet<string> _selBrands = new() { "GLM", "DeepSeek", "Qwen", "Kimi", "MiniMax", "OpenAI", "StepFun" };
     private readonly HashSet<string> _selVersions = new() { "V3" };
-    // 档次按品牌分组（键 = 品牌:档次）：GLM=Lite/Pro/Max，MiniMax=Plus/Max/Ultra，Kimi=Moderato/Allegretto/Allegro，OpenAI=Plus(ChatGPT)；
+    // 档次按品牌分组（键 = 品牌:档次）：GLM=Lite/Pro/Max，MiniMax=Plus/Max/Ultra，Kimi=Moderato/Allegretto/Allegro，OpenAI=Plus(ChatGPT)，StepFun=Plus/Pro/Max；
     // 按量付费各模型均无档次概念（不再有按上下文分档的按量模型），随品牌复选框一并显示
-    private readonly HashSet<string> _selTiers = new() { "GLM:Max", "Kimi:Allegretto", "MiniMax:Max", "OpenAI:Plus" };
+    private readonly HashSet<string> _selTiers = new() { "GLM:Max", "Kimi:Allegretto", "MiniMax:Max", "OpenAI:Plus", "StepFun:Pro" };
     private readonly HashSet<string> _selCycles = new() { "年付" };
 
     private static bool Has(HashSet<string> s, string k) => s.Contains(k);
@@ -278,6 +278,7 @@ public sealed class MainViewModel : ViewModelBase
     public bool FilterKimi { get => Has(_selBrands, "Kimi"); set => Toggle(_selBrands, "Kimi", value, nameof(FilterKimi)); }
     public bool FilterMiniMax { get => Has(_selBrands, "MiniMax"); set => Toggle(_selBrands, "MiniMax", value, nameof(FilterMiniMax)); }
     public bool FilterOpenAI { get => Has(_selBrands, "OpenAI"); set => Toggle(_selBrands, "OpenAI", value, nameof(FilterOpenAI)); }
+    public bool FilterStepFun { get => Has(_selBrands, "StepFun"); set => Toggle(_selBrands, "StepFun", value, nameof(FilterStepFun)); }
     public bool FilterV3 { get => Has(_selVersions, "V3"); set => Toggle(_selVersions, "V3", value, nameof(FilterV3)); }
     public bool FilterTierGlmLite { get => Has(_selTiers, "GLM:Lite"); set => Toggle(_selTiers, "GLM:Lite", value, nameof(FilterTierGlmLite)); }
     public bool FilterTierGlmPro { get => Has(_selTiers, "GLM:Pro"); set => Toggle(_selTiers, "GLM:Pro", value, nameof(FilterTierGlmPro)); }
@@ -289,6 +290,9 @@ public sealed class MainViewModel : ViewModelBase
     public bool FilterTierKimiModerato { get => Has(_selTiers, "Kimi:Moderato"); set => Toggle(_selTiers, "Kimi:Moderato", value, nameof(FilterTierKimiModerato)); }
     public bool FilterTierKimiAllegretto { get => Has(_selTiers, "Kimi:Allegretto"); set => Toggle(_selTiers, "Kimi:Allegretto", value, nameof(FilterTierKimiAllegretto)); }
     public bool FilterTierKimiAllegro { get => Has(_selTiers, "Kimi:Allegro"); set => Toggle(_selTiers, "Kimi:Allegro", value, nameof(FilterTierKimiAllegro)); }
+    public bool FilterTierStepPlus { get => Has(_selTiers, "StepFun:Plus"); set => Toggle(_selTiers, "StepFun:Plus", value, nameof(FilterTierStepPlus)); }
+    public bool FilterTierStepPro { get => Has(_selTiers, "StepFun:Pro"); set => Toggle(_selTiers, "StepFun:Pro", value, nameof(FilterTierStepPro)); }
+    public bool FilterTierStepMax { get => Has(_selTiers, "StepFun:Max"); set => Toggle(_selTiers, "StepFun:Max", value, nameof(FilterTierStepMax)); }
     public bool FilterYear { get => Has(_selCycles, "年付"); set => Toggle(_selCycles, "年付", value, nameof(FilterYear)); }
     public bool FilterQuarter { get => Has(_selCycles, "季付"); set => Toggle(_selCycles, "季付", value, nameof(FilterQuarter)); }
     public bool FilterMonth { get => Has(_selCycles, "月付"); set => Toggle(_selCycles, "月付", value, nameof(FilterMonth)); }
@@ -349,17 +353,21 @@ public sealed class MainViewModel : ViewModelBase
                 v.PriceDisplay = $"{symbol}{price:#,##0.##}";
                 if (v.IsAnchored)
                 {
-                    // 无官方配额（ChatGPT Plus）：每 1M 价格 = 锚定按量套餐综合单价 × 比例，随构成滑块联动；
+                    // 无官方配额（ChatGPT Plus）或额度以 Credit 计的月池（阶跃 Step Plan）：每 1M 价格 = 锚定按量套餐综合单价 × 系数，随构成滑块联动；
                     // 锚定对象取同品牌同版本按量套餐中当前勾选的档位，多档同勾时取各档综合单价的平均（平衡而非极端），均未勾选回退默认档
                     var anchorDefault = AiPlan.All.First(p => p.Id == v.Plan.PaygAnchorId);
                     var visible = AiPlan.All.Where(p => p.Type == PlanType.PayAsYouGo
                         && p.Brand == anchorDefault.Brand && p.Version == anchorDefault.Version && IsVisible(p)).ToList();
                     if (visible.Count == 0) visible.Add(anchorDefault);
                     var perMLocal = visible.Average(PaygPerMLocal);
-                    var perM = Convert(perMLocal * v.Plan.PaygAnchorFraction, anchorDefault.Currency, DisplayCurrency, ExchangeRate);
+                    // Step Plan 分时段扣减：step-5 高峰时段（工作日 9-12、14-18）Credit 消耗 ×2 → 等效单价上浮（与 DeepSeek 同高峰窗口）
+                    var weight = v.IsCreditPool
+                        ? 1m + (v.Plan.PeakMultiplier - 1m) * (decimal)DeepSeekPeakShare
+                        : 1m;
+                    var perM = Convert(perMLocal * v.Plan.CreditPoolFactor * weight, anchorDefault.Currency, DisplayCurrency, ExchangeRate);
                     v.PerMillionValue = perM;
                     v.PerMillionDisplay = perM <= 0 ? "-" : $"{symbol}{perM:#,##0.0000}";
-                    v.PeakWeightText = "";
+                    v.PeakWeightText = Math.Abs(weight - 1m) > 0.0001m ? $"×{weight:0.00}" : "";
                 }
                 else
                 {

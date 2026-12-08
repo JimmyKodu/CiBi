@@ -142,8 +142,17 @@
                       <CheckBox Content="Plus（ChatGPT）" IsChecked="{Binding FilterTierGptPlus}"/>
                     </StackPanel>
                   </StackPanel>
-                </StackPanel>
-              </StackPanel>
+                </StackPanel>                <StackPanel>
+                  <CheckBox Content="StepFun" IsChecked="{Binding FilterStepFun}" VerticalAlignment="Top"/>
+                  <StackPanel IsVisible="{Binding FilterStepFun}" Margin="17,4,0,0" Spacing="3">
+                    <TextBlock Text="档次" FontSize="11" Foreground="#9CA3AF"/>
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                      <CheckBox Content="Plus" IsChecked="{Binding FilterTierStepPlus}"/>
+                      <CheckBox Content="Pro" IsChecked="{Binding FilterTierStepPro}"/>
+                      <CheckBox Content="Max" IsChecked="{Binding FilterTierStepMax}"/>
+                    </StackPanel>
+                  </StackPanel>
+                </StackPanel>              </StackPanel>
             </StackPanel>
             <StackPanel Margin="0,0,0,8">
               <TextBlock Text="计费周期（订阅制）" FontSize="11" Foreground="#9CA3AF" Margin="0,0,0,4"/>
@@ -456,7 +465,7 @@
         <StackPanel Spacing="4">
           <TextBlock Text="计算说明" FontWeight="SemiBold" FontSize="13" Foreground="#111827"/>
           <TextBlock FontSize="12" Foreground="#6B7280" TextWrapping="Wrap"
-                     Text="· 订阅制：月配额 = 周配额 × (52 周 ÷ 12 月)，每 1M Token 价格 = 月费 ÷ 月配额；· GLM Coding Plan：仅保留 V3 国内版各档，周额度按模型分列：GLM-5.4 Lite 约 1.45 亿 / 周、GLM-5.3-Flash 常态约 2.92 亿 / 周，限时优惠期（11/24–12/24）按折扣结算使额度翻倍至约 5.84 亿 / 周、到期后自动回落常态；Pro 为 Lite 的 6 倍、Max 为 14 倍；高峰时段为北京时间每周一至周五 14:00-18:00，高峰期 token 消耗按 ×2 计入配额，按所选使用时段（勾选扣除午休时先剔除午休窗口）与高峰窗口的重叠占比、每周作息中周一至周五的天数占比折算（大小周的周六按 0.5 天计、不计入高峰）加权到每 1M Token 价格；· MiniMax Token Plan / M Plan：额度按模型分双轨（与 GLM 同理）。M3.1-Flash 轨：官方标称月配额 Plus 6亿 / Max 18亿 / Ultra 71亿，实测约 3 倍（18亿 / 54亿 / 213亿），按实测值计算、不折算，额度不变；M4 轨：按官方 M Plan 相对用量（Go 1× / Explore 3× / Build 12×）折算，基数 Go（Plus）每月 1.4 亿 → Explore（Max）4.2 亿 / Build（Ultra）16.8 亿；· 按量付费（DeepSeek V4.1-Flash / V4-Pro / GLM-5.3 / GLM-5.3-Flash / Qwen4-Max / Kimi K3.1 Pro / K3 / MiniMax-M3.1-Flash / MiniMax-M4 / GPT-6.2 Astra）：以 100M 输入为基准，按上方滑块构成（缓存命中 / 未命中 / 输出）加权计算综合每 1M Token 价格；DeepSeek 高峰时段为北京时间工作日 9:00-12:00、14:00-18:00（周末不涨价；高峰单价 = 空闲 ×2），按使用时段与工作日占比折算；GLM-5.3 / GLM-5.3-Flash / Qwen4-Max / Kimi K3.1 Pro / K3 / MiniMax-M3.1-Flash / MiniMax-M4 / GPT-6.2 Astra 按量付费不分时段；MiniMax-M3.1-Flash 单价：缓存命中 ¥0.10 / 缓存未命中 ¥1 / 输出 ¥4；MiniMax-M4（2026-12-03 发布）单价：缓存读取 ¥0.3 / 缓存未命中 ¥5 / 输出 ¥20（每 1M token），两者上下文均 1M；GPT-6.2 Astra（USD 计价）单价：普通输入 $8 / 缓存读取（命中）$0.4 / 输出（含推理 token）$40（每 1M token），不分时段；· ChatGPT Plus（$20/月，无官方配额）：每 1M Token 价格按 GPT-6.2 Astra API 综合单价 ÷ 20 折算，随用量构成滑块联动；· 排行按每 1M Token 综合价格从低到高，越低越划算；· 跨币种按上方汇率折算（默认 1 USD ≈ 7.028 CNY）；· 1 亿 token = 100 M token。数据仅供参考，以官方为准。"/>
+                     Text="· 订阅制：月配额 = 周配额 × (52 周 ÷ 12 月)，每 1M Token 价格 = 月费 ÷ 月配额；· GLM Coding Plan：仅保留 V3 国内版各档，周额度按模型分列：GLM-5.4 Lite 约 1.45 亿 / 周、GLM-5.3-Flash 常态约 2.92 亿 / 周，限时优惠期（11/24–12/24）按折扣结算使额度翻倍至约 5.84 亿 / 周、到期后自动回落常态；Pro 为 Lite 的 6 倍、Max 为 14 倍；高峰时段为北京时间每周一至周五 14:00-18:00，高峰期 token 消耗按 ×2 计入配额，按所选使用时段（勾选扣除午休时先剔除午休窗口）与高峰窗口的重叠占比、每周作息中周一至周五的天数占比折算（大小周的周六按 0.5 天计、不计入高峰）加权到每 1M Token 价格；· MiniMax Token Plan / M Plan：额度按模型分双轨（与 GLM 同理）。M3.1-Flash 轨：官方标称月配额 Plus 6亿 / Max 18亿 / Ultra 71亿，实测约 3 倍（18亿 / 54亿 / 213亿），按实测值计算、不折算，额度不变；M4 轨：按官方 M Plan 相对用量（Go 1× / Explore 3× / Build 12×）折算，基数 Go（Plus）每月 1.4 亿 → Explore（Max）4.2 亿 / Build（Ultra）16.8 亿；· 阶跃 Step Plan：额度以 Credit 计（1M Credit = ¥1），月度额度 Plus 1,600M / Pro 8,000M / Max 20,000M Credit，Credit 按模型实际用量扣减（与按量价同源），故每 1M Token 价格 = Step 5 按量综合单价 ×（月费 ÷ 月度 Credit 金额）折算，随用量构成滑块联动；调用 step-5 时高峰时段（北京时间周一至周五 09:00-12:00、14:00-18:00）Credit 消耗 ×2，按使用时段与工作日占比折算；· 按量付费（DeepSeek V4.1-Flash / V4-Pro / GLM-5.3 / GLM-5.3-Flash / Qwen4-Max / Kimi K3.1 Pro / K3 / MiniMax-M3.1-Flash / MiniMax-M4 / Step 5 / GPT-6.2 Astra）：以 100M 输入为基准，按上方滑块构成（缓存命中 / 未命中 / 输出）加权计算综合每 1M Token 价格；DeepSeek 高峰时段为北京时间工作日 9:00-12:00、14:00-18:00（周末不涨价；高峰单价 = 空闲 ×2），按使用时段与工作日占比折算；GLM-5.3 / GLM-5.3-Flash / Qwen4-Max / Kimi K3.1 Pro / K3 / MiniMax-M3.1-Flash / MiniMax-M4 / Step 5 / GPT-6.2 Astra 按量付费不分时段；MiniMax-M3.1-Flash 单价：缓存命中 ¥0.10 / 缓存未命中 ¥1 / 输出 ¥4；MiniMax-M4（2026-12-03 发布）单价：缓存读取 ¥0.3 / 缓存未命中 ¥5 / 输出 ¥20（每 1M token），两者上下文均 1M；Step 5 单价：输入（缓存未命中）¥7 / 输入（缓存命中）¥0.7 / 输出 ¥20（每 1M token），上下文 1M、最大输出 64K；GPT-6.2 Astra（USD 计价）单价：普通输入 $8 / 缓存读取（命中）$0.4 / 输出（含推理 token）$40（每 1M token），不分时段；· ChatGPT Plus（$20/月，无官方配额）：每 1M Token 价格按 GPT-6.2 Astra API 综合单价 ÷ 20 折算，随用量构成滑块联动；· 排行按每 1M Token 综合价格从低到高，越低越划算；· 跨币种按上方汇率折算（默认 1 USD ≈ 7.028 CNY）；· 1 亿 token = 100 M token。数据仅供参考，以官方为准。"/>
         </StackPanel>
       </Border>
 

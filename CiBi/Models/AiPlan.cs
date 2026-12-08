@@ -26,6 +26,12 @@ public sealed class AiPlan
     // 订阅制但官方直接给定月配额（M）的套餐（如 MiniMax），>0 时优先于周配额折算
     public decimal MonthlyQuotaMillions { get; init; }
 
+    // 订阅制额度以 Credit 计（1M Credit = ¥1，如阶跃 Step Plan）；>0 时按 Credit 折算有效 token 单价
+    public decimal MonthlyCreditMillions { get; init; }
+
+    // 套餐内每 1M token 实付 = 锚定按量套餐综合单价 × 本系数；Credit 池取（月费 ÷ 月度 Credit 折算金额）
+    public decimal CreditPoolFactor => MonthlyCreditMillions > 0 ? PriceMonthly / MonthlyCreditMillions : PaygAnchorFraction;
+
     // 订阅制无官方配额时（如 ChatGPT Plus）：每 1M 价格 = 锚定按量付费套餐综合单价 × 比例（0.05 = 1/20），随用量构成滑块联动；空 = 正常按配额折算
     public string PaygAnchorId { get; init; } = "";
     public decimal PaygAnchorFraction { get; init; } = 1m;
@@ -40,8 +46,9 @@ public sealed class AiPlan
     public decimal CacheMissPricePeak { get; init; }
     public decimal OutputPricePeak { get; init; }
 
-    // GLM Coding Plan 高峰时段（北京时间每周一至周五 14:00-18:00）token 消耗计入配额的倍率：V3 ×2；1 = 不分时段
-    public int PeakMultiplier => Brand == "GLM" && Type == PlanType.Subscription && Version == "V3" ? 2 : 1;
+    // 分时段扣减倍率：GLM Coding Plan V3（工作日 14-18）与 Step Plan 的 step-5（工作日 9-12、14-18）消耗 ×2；1 = 不分时段
+    public int PeakMultiplier => (Brand == "GLM" && Type == PlanType.Subscription && Version == "V3")
+        || (Brand == "StepFun" && Type == PlanType.Subscription) ? 2 : 1;
 
     // 订阅制按模型计的额度消耗速率（当前各套餐均 1x，额度按模型分列直接给定；<1 表示每 token 少计入配额，高峰同乘 PeakMultiplier）
     public decimal QuotaBurnRate { get; init; } = 1m;
@@ -203,6 +210,13 @@ public sealed class AiPlan
                 CacheHitPrice = 0.40m, CacheHitPricePeak = 0.40m,
                 CacheMissPrice = 8m, CacheMissPricePeak = 8m,
                 OutputPrice = 40m, OutputPricePeak = 40m },
+        // Step 5 按量付费（国内，CNY，每 1M token 单价）— Model ID `step-5`：输入（缓存未命中）7 / 输入（缓存命中）0.70 / 输出 20，不分时段
+        // 上下文 1M tokens、最大输出 64K；Step Plan 订阅套餐另按 Credit 折算（见下方订阅制条目）
+        new() { Id = "step-5-payg", ShortName = "Step 5", FullName = "Step 5 按量付费",
+                Brand = "StepFun", Tier = "Step 5", Version = "5", Region = "按量付费", Type = PlanType.PayAsYouGo, Currency = "CNY",
+                CacheHitPrice = 0.70m, CacheHitPricePeak = 0.70m,
+                CacheMissPrice = 7m, CacheMissPricePeak = 7m,
+                OutputPrice = 20m, OutputPricePeak = 20m, ContextWindowTokens = 1_048_576 },
 
         // ChatGPT Plus — 月付 $20；无官方配额，按 GPT-6.2 Astra API 综合单价 1/20 暴力折算（无国内版，不参与地区/周期筛选）
         new() { Id = "chatgpt-plus", ShortName = "ChatGPT Plus", FullName = "ChatGPT Plus 订阅",
@@ -230,6 +244,38 @@ public sealed class AiPlan
         new() { Id = "mm-ultra-m4", ShortName = "MiniMax Ultra · M4", FullName = "MiniMax Token Plan Ultra · M4",
                 Brand = "MiniMax", Tier = "Ultra", Version = "M4", Region = "国内版", Type = PlanType.Subscription,
                 PriceMonthly = 469m, Currency = "CNY", MonthlyQuotaMillions = 1680m },
+
+        // Step Plan 订阅（阶跃星辰）— 国内 CNY；Credit 月池，1M Credit = ¥1，额度按月发放、月末清零、不结转
+        // 月度额度：Plus 1,600M / Pro 8,000M / Max 20,000M Credit；月费 ¥99 / ¥199 / ¥399（季付、年付更便宜，此处按折算月费计入）
+        // Credit 扣减与按量价同源（1M Credit = ¥1），故套餐内每 1M token 实付 = Step 5 按量综合单价 × (月费 ÷ 月度 Credit 金额)
+        // step-5 高峰时段（北京时间周一至周五 09:00-12:00、14:00-18:00）Credit 消耗 ×2 → 同额度可买 token 减半
+        new() { Id = "step-plus-m", ShortName = "Step Plan Plus", FullName = "Step Plan Plus 月付",
+                Brand = "StepFun", Tier = "Plus", Version = "Step 5", Region = "国内版", Type = PlanType.Subscription, BillingCycle = "月付",
+                PriceMonthly = 99m, Currency = "CNY", MonthlyCreditMillions = 1600m, PaygAnchorId = "step-5-payg" },
+        new() { Id = "step-plus-q", ShortName = "Step Plan Plus 季付", FullName = "Step Plan Plus 季付",
+                Brand = "StepFun", Tier = "Plus", Version = "Step 5", Region = "国内版", Type = PlanType.Subscription, BillingCycle = "季付",
+                PriceMonthly = 269m / 3m, Currency = "CNY", MonthlyCreditMillions = 1600m, PaygAnchorId = "step-5-payg" },
+        new() { Id = "step-plus-y", ShortName = "Step Plan Plus 年付", FullName = "Step Plan Plus 年付",
+                Brand = "StepFun", Tier = "Plus", Version = "Step 5", Region = "国内版", Type = PlanType.Subscription, BillingCycle = "年付",
+                PriceMonthly = 936m / 12m, Currency = "CNY", MonthlyCreditMillions = 1600m, PaygAnchorId = "step-5-payg" },
+        new() { Id = "step-pro-m", ShortName = "Step Plan Pro", FullName = "Step Plan Pro 月付",
+                Brand = "StepFun", Tier = "Pro", Version = "Step 5", Region = "国内版", Type = PlanType.Subscription, BillingCycle = "月付",
+                PriceMonthly = 199m, Currency = "CNY", MonthlyCreditMillions = 8000m, PaygAnchorId = "step-5-payg" },
+        new() { Id = "step-pro-q", ShortName = "Step Plan Pro 季付", FullName = "Step Plan Pro 季付",
+                Brand = "StepFun", Tier = "Pro", Version = "Step 5", Region = "国内版", Type = PlanType.Subscription, BillingCycle = "季付",
+                PriceMonthly = 539m / 3m, Currency = "CNY", MonthlyCreditMillions = 8000m, PaygAnchorId = "step-5-payg" },
+        new() { Id = "step-pro-y", ShortName = "Step Plan Pro 年付", FullName = "Step Plan Pro 年付",
+                Brand = "StepFun", Tier = "Pro", Version = "Step 5", Region = "国内版", Type = PlanType.Subscription, BillingCycle = "年付",
+                PriceMonthly = 1860m / 12m, Currency = "CNY", MonthlyCreditMillions = 8000m, PaygAnchorId = "step-5-payg" },
+        new() { Id = "step-max-m", ShortName = "Step Plan Max", FullName = "Step Plan Max 月付",
+                Brand = "StepFun", Tier = "Max", Version = "Step 5", Region = "国内版", Type = PlanType.Subscription, BillingCycle = "月付",
+                PriceMonthly = 399m, Currency = "CNY", MonthlyCreditMillions = 20000m, PaygAnchorId = "step-5-payg" },
+        new() { Id = "step-max-q", ShortName = "Step Plan Max 季付", FullName = "Step Plan Max 季付",
+                Brand = "StepFun", Tier = "Max", Version = "Step 5", Region = "国内版", Type = PlanType.Subscription, BillingCycle = "季付",
+                PriceMonthly = 1129m / 3m, Currency = "CNY", MonthlyCreditMillions = 20000m, PaygAnchorId = "step-5-payg" },
+        new() { Id = "step-max-y", ShortName = "Step Plan Max 年付", FullName = "Step Plan Max 年付",
+                Brand = "StepFun", Tier = "Max", Version = "Step 5", Region = "国内版", Type = PlanType.Subscription, BillingCycle = "年付",
+                PriceMonthly = 4266m / 12m, Currency = "CNY", MonthlyCreditMillions = 20000m, PaygAnchorId = "step-5-payg" },
 
         // Kimi For Coding 月付订阅 — 国内 CNY，每周额度官方给定（Moderato 48M/周；Allegretto / Allegro 为其 5 / 15 倍）
         new() { Id = "kimi-moderato-cn", ShortName = "Moderato 国内", FullName = "Kimi For Coding Moderato 国内版 月付",
