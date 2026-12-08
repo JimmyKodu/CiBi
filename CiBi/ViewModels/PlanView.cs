@@ -52,7 +52,8 @@ public sealed class PlanView : ReactiveObject
         : IsAnchored
             ? $"{Plan.Region} · 月付 · 按 Astra API 综合单价 1/20 折算"
             : IsMonthlyQuota
-                ? $"{Plan.Region} · 月付 · 月配额 {MonthlyTokensText}"
+                // 官方直接给定月配额的套餐（如 MiniMax 双轨）：副标题带上模型版本，区分 M3.1-Flash 轨与 M4 轨
+                ? $"{(Plan.Version == "—" ? "" : Plan.Version + " · ")}{Plan.Region} · 月付 · 月配额 {MonthlyTokensText}"
                 : $"{(Plan.Version == "—" ? "" : Plan.Version + " · ")}{Plan.Region} · {WeeklyTokensText}/周 ×{TokenMultiplier}{(string.IsNullOrEmpty(Plan.BillingCycle) ? "" : " · " + Plan.BillingCycle)}{(HasPromo ? " · " + PromoNote : "")}";
 
     // 缓存为静态 Brush，避免每次绑定求值都 new SolidColorBrush + Color.Parse（GC 压力）

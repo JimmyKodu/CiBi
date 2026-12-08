@@ -190,6 +190,12 @@ public sealed class AiPlan
                 CacheHitPrice = 0.10m, CacheHitPricePeak = 0.10m,
                 CacheMissPrice = 1m, CacheMissPricePeak = 1m,
                 OutputPrice = 4m, OutputPricePeak = 4m, ContextWindowTokens = 1_048_576 },
+        // MiniMax-M4 按量付费 — 2026-12-03 发布的旗舰模型（缓存读取 0.30 / 缓存未命中 5 / 输出 20，每 1M token，元），不分时段；与 M3.1-Flash 并列
+        new() { Id = "mm-m4-payg", ShortName = "MiniMax-M4", FullName = "MiniMax-M4 按量付费",
+                Brand = "MiniMax", Tier = "M4", Version = "M4", Region = "按量付费", Type = PlanType.PayAsYouGo, Currency = "CNY",
+                CacheHitPrice = 0.30m, CacheHitPricePeak = 0.30m,
+                CacheMissPrice = 5m, CacheMissPricePeak = 5m,
+                OutputPrice = 20m, OutputPricePeak = 20m, ContextWindowTokens = 1_048_576 },
         // GPT-6.2 Astra 按量付费（USD，不分时段）— 普通输入 $8 / 缓存读取（命中）$0.4 / 输出（含推理 token）$40（每 1M token）；取代原 GPT-6 Astra 上下文档分档
         // 按量付费不单独设档次筛选（同 GLM / MiniMax），随品牌复选框一并显示；Tier 仅用于卡片标题展示
         new() { Id = "gpt6-2-astra-payg", ShortName = "GPT-6.2 Astra", FullName = "GPT-6.2 Astra 按量付费",
@@ -203,16 +209,27 @@ public sealed class AiPlan
                 Brand = "OpenAI", Tier = "Plus", Version = "—", Region = "国际版", Type = PlanType.Subscription,
                 PriceMonthly = 20m, Currency = "USD", PaygAnchorId = "gpt6-2-astra-payg", PaygAnchorFraction = 0.05m },
 
-        // MiniMax Token Plan — 国内 CNY，月付；官方标称月配额 Plus 6亿 / Max 18亿 / Ultra 71亿，实测约 3 倍，按实测计算
-        new() { Id = "mm-plus", ShortName = "MiniMax Plus", FullName = "MiniMax Token Plan Plus",
-                Brand = "MiniMax", Tier = "Plus", Version = "—", Region = "国内版", Type = PlanType.Subscription,
+        // MiniMax Token Plan / M Plan — 国内 CNY，月付；额度按模型分双轨（类似 GLM 的 5.4 / Flash 分列）：
+        // M3.1-Flash 轨：官方标称月配额 Plus 6亿 / Max 18亿 / Ultra 71亿，实测约 3 倍（18亿 / 54亿 / 213亿），额度不变；
+        // M4 轨：按官方 M Plan 相对用量（Go 1× / Explore 3× / Build 12×）折算，基数 Go(Plus) 每月 1.4 亿 → 4.2 亿 / 16.8 亿
+        new() { Id = "mm-plus", ShortName = "MiniMax Plus · Flash", FullName = "MiniMax Token Plan Plus · M3.1-Flash",
+                Brand = "MiniMax", Tier = "Plus", Version = "M3.1-Flash", Region = "国内版", Type = PlanType.Subscription,
                 PriceMonthly = 49m, Currency = "CNY", MonthlyQuotaMillions = 1800m },
-        new() { Id = "mm-max", ShortName = "MiniMax Max", FullName = "MiniMax Token Plan Max",
-                Brand = "MiniMax", Tier = "Max", Version = "—", Region = "国内版", Type = PlanType.Subscription,
+        new() { Id = "mm-plus-m4", ShortName = "MiniMax Plus · M4", FullName = "MiniMax Token Plan Plus · M4",
+                Brand = "MiniMax", Tier = "Plus", Version = "M4", Region = "国内版", Type = PlanType.Subscription,
+                PriceMonthly = 49m, Currency = "CNY", MonthlyQuotaMillions = 140m },
+        new() { Id = "mm-max", ShortName = "MiniMax Max · Flash", FullName = "MiniMax Token Plan Max · M3.1-Flash",
+                Brand = "MiniMax", Tier = "Max", Version = "M3.1-Flash", Region = "国内版", Type = PlanType.Subscription,
                 PriceMonthly = 119m, Currency = "CNY", MonthlyQuotaMillions = 5400m },
-        new() { Id = "mm-ultra", ShortName = "MiniMax Ultra", FullName = "MiniMax Token Plan Ultra",
-                Brand = "MiniMax", Tier = "Ultra", Version = "—", Region = "国内版", Type = PlanType.Subscription,
+        new() { Id = "mm-max-m4", ShortName = "MiniMax Max · M4", FullName = "MiniMax Token Plan Max · M4",
+                Brand = "MiniMax", Tier = "Max", Version = "M4", Region = "国内版", Type = PlanType.Subscription,
+                PriceMonthly = 119m, Currency = "CNY", MonthlyQuotaMillions = 420m },
+        new() { Id = "mm-ultra", ShortName = "MiniMax Ultra · Flash", FullName = "MiniMax Token Plan Ultra · M3.1-Flash",
+                Brand = "MiniMax", Tier = "Ultra", Version = "M3.1-Flash", Region = "国内版", Type = PlanType.Subscription,
                 PriceMonthly = 469m, Currency = "CNY", MonthlyQuotaMillions = 21300m },
+        new() { Id = "mm-ultra-m4", ShortName = "MiniMax Ultra · M4", FullName = "MiniMax Token Plan Ultra · M4",
+                Brand = "MiniMax", Tier = "Ultra", Version = "M4", Region = "国内版", Type = PlanType.Subscription,
+                PriceMonthly = 469m, Currency = "CNY", MonthlyQuotaMillions = 1680m },
 
         // Kimi For Coding 月付订阅 — 国内 CNY，每周额度官方给定（Moderato 48M/周；Allegretto / Allegro 为其 5 / 15 倍）
         new() { Id = "kimi-moderato-cn", ShortName = "Moderato 国内", FullName = "Kimi For Coding Moderato 国内版 月付",
