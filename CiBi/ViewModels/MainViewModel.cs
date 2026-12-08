@@ -259,7 +259,7 @@ public sealed class MainViewModel : ViewModelBase
     private readonly HashSet<string> _selVersions = new() { "V3" };
     // 档次按品牌分组（键 = 品牌:档次）：GLM=Lite/Pro/Max，MiniMax=Plus/Max/Ultra，Kimi=Moderato/Allegretto/Allegro，OpenAI=Plus(ChatGPT)，StepFun=Plus/Pro/Max；
     // 按量付费各模型均无档次概念（不再有按上下文分档的按量模型），随品牌复选框一并显示
-    private readonly HashSet<string> _selTiers = new() { "GLM:Max", "Kimi:Allegretto", "MiniMax:Max", "OpenAI:Plus", "StepFun:Pro" };
+    private readonly HashSet<string> _selTiers = new() { "GLM:Max", "Kimi:Allegretto", "MiniMax:Max", "OpenAI:Plus", "StepFun:Max" };
     private readonly HashSet<string> _selCycles = new() { "年付" };
 
     private static bool Has(HashSet<string> s, string k) => s.Contains(k);
